@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 /**
  * Desenha um vídeo num <canvas> controlado pela rolagem.
  *
- * - Telas em pé (celular/tablet) usam um vídeo vertical, mais leve; telas deitadas usam o HD.
+ * - Telas em pé (celular/tablet) usam uma sequência de imagens (ver iniciarQuadros); telas deitadas, o vídeo HD.
  * - Os vídeos são codificados com quadro-chave a cada 6–8 quadros e "faststart",
  *   para o celular conseguir buscar qualquer ponto rápido.
  * 1) Enquanto carrega: busca o tempo do vídeo direto (modo "seek").
@@ -35,7 +35,100 @@ function criarVideo(src) {
   return v
 }
 
-export function useScrollVideo({ hd, mobile }, canvasRef) {
+/**
+ * Telas em pé: sequência de imagens (sem vídeo). Não depende do decodificador do celular,
+ * funciona no Modo de Pouca Energia e não pesa na rolagem.
+ * Carrega primeiro 1 a cada 16 quadros, depois 1 a cada 8, 4, 2 e todos: a animação já
+ * funciona (mais "picada") enquanto o resto chega.
+ */
+function iniciarQuadros(canvas, { pasta, total }, s, aoPronto) {
+  const ctx = canvas.getContext('2d', { alpha: false })
+  const imgs = new Array(total).fill(null)
+  let vivo = true
+  let desenhado = -1
+
+  const url = (i) => `${pasta}/q${String(i + 1).padStart(3, '0')}.webp`
+
+  const ajustar = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+    const w = Math.round(canvas.clientWidth * dpr)
+    const h = Math.round(canvas.clientHeight * dpr)
+    if (w && h && (canvas.width !== w || canvas.height !== h)) {
+      canvas.width = w
+      canvas.height = h
+      desenhado = -1
+      desenhar()
+    }
+  }
+
+  // quadro carregado mais próximo do alvo
+  const maisProximo = (alvo) => {
+    for (let d = 0; d < total; d++) {
+      if (alvo - d >= 0 && imgs[alvo - d]) return alvo - d
+      if (alvo + d < total && imgs[alvo + d]) return alvo + d
+    }
+    return -1
+  }
+
+  function desenhar() {
+    if (!vivo || !canvas.width) return
+    const alvo = Math.round(s.alvo * (total - 1))
+    const i = maisProximo(alvo)
+    if (i < 0 || i === desenhado) return
+    const img = imgs[i]
+    const cw = canvas.width
+    const ch = canvas.height
+    const esc = Math.max(cw / img.naturalWidth, ch / img.naturalHeight)
+    const w = img.naturalWidth * esc
+    const h = img.naturalHeight * esc
+    ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h)
+    if (desenhado < 0) aoPronto()
+    desenhado = i
+  }
+  s.desenhar = desenhar
+
+  // ordem de carregamento: grosso → fino
+  const ordem = []
+  const visto = new Set()
+  for (const passo of [16, 8, 4, 2, 1]) {
+    for (let i = 0; i < total; i += passo) if (!visto.has(i)) { visto.add(i); ordem.push(i) }
+  }
+  if (!visto.has(total - 1)) ordem.push(total - 1)
+
+  let pos = 0
+  const carregarProximo = () => {
+    if (!vivo || pos >= ordem.length) return
+    const i = ordem[pos++]
+    const img = new Image()
+    img.decoding = 'async'
+    img.src = url(i)
+    const pronto = () => {
+      if (!vivo) return
+      imgs[i] = img
+      // redesenha se este quadro fica mais perto do alvo do que o atual
+      const alvo = Math.round(s.alvo * (total - 1))
+      if (desenhado < 0 || Math.abs(i - alvo) < Math.abs(desenhado - alvo)) { desenhado = -2; desenhar() }
+      carregarProximo()
+    }
+    ;(img.decode ? img.decode() : Promise.reject()).then(pronto, () => {
+      if (img.complete && img.naturalWidth) pronto()
+      else img.onload = pronto
+      img.onerror = carregarProximo
+    })
+  }
+  for (let k = 0; k < 4; k++) carregarProximo() // 4 downloads em paralelo
+
+  const ro = new ResizeObserver(ajustar)
+  ro.observe(canvas)
+
+  return () => {
+    vivo = false
+    ro.disconnect()
+    s.desenhar = null
+  }
+}
+
+export function useScrollVideo({ hd, quadros }, canvasRef) {
   const [pronto, setPronto] = useState(false) // primeiro quadro desenhado
   const estado = useRef({ alvo: 0 })
 
@@ -43,8 +136,11 @@ export function useScrollVideo({ hd, mobile }, canvasRef) {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d', { alpha: false })
-    const src = window.matchMedia(EM_PE).matches ? mobile : hd
     const s = estado.current
+    if (window.matchMedia(EM_PE).matches) {
+      return iniciarQuadros(canvas, quadros, s, () => setPronto(true))
+    }
+    const src = hd
     Object.assign(s, {
       frames: [], capturado: false, cache: new Map(), seeking: false, duracao: 0, ultimoDesenhado: -1,
     })
@@ -230,7 +326,7 @@ export function useScrollVideo({ hd, mobile }, canvasRef) {
       video.load()
       video.remove()
     }
-  }, [hd, mobile, canvasRef])
+  }, [hd, quadros, canvasRef])
 
   const irPara = (p) => {
     const s = estado.current

@@ -5,8 +5,8 @@ import { LOJA, linkWhatsApp } from '../data/loja.js'
 import { EASE_OUT } from './Reveal.jsx'
 import { useScrollVideo } from './useScrollVideo.js'
 
-// Vídeo HD para telas deitadas e um recorte vertical, mais leve, para celular
-const VIDEO = { hd: '/videos/moto-ponte-hd.mp4', mobile: '/videos/moto-ponte-mobile.mp4' }
+// Vídeo HD para telas deitadas; no celular, sequência de imagens verticais (95 quadros)
+const VIDEO = { hd: '/videos/moto-ponte-hd.mp4', quadros: { pasta: '/videos/quadros-mobile', total: 95 } }
 
 const lineVariants = {
   hidden: { y: '110%' },

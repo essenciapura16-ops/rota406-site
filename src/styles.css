@@ -760,3 +760,8 @@ fieldset { border: 0; padding: 0; margin: 0; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Celular: desfoque de fundo sobre o canvas animado pesa na rolagem */
+@media (max-width: 1023px) {
+  .header.is-scrolled, .btn-ghost-light { backdrop-filter: none; }
+}
