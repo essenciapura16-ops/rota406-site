@@ -5,7 +5,8 @@ import { LOJA, linkWhatsApp } from '../data/loja.js'
 import { EASE_OUT } from './Reveal.jsx'
 import { useScrollVideo } from './useScrollVideo.js'
 
-const VIDEO = '/videos/moto-ponte.mp4'
+// Vídeo HD para telas deitadas e um recorte vertical, mais leve, para celular
+const VIDEO = { hd: '/videos/moto-ponte-hd.mp4', mobile: '/videos/moto-ponte-mobile.mp4' }
 
 const lineVariants = {
   hidden: { y: '110%' },
@@ -62,7 +63,11 @@ export default function Hero() {
     <section id="topo" ref={secRef} className="sv" aria-labelledby="hero-title">
       <div className="sv-sticky">
         <canvas ref={canvasRef} className="sv-canvas" aria-hidden="true" />
-        {!pronto && <div className="sv-loading" aria-hidden="true" />}
+        {/* Capa: aparece na hora e fica no lugar se o vídeo não carregar */}
+        <picture className={`sv-capa ${pronto ? 'is-oculta' : ''}`} aria-hidden="true">
+          <source media="(max-aspect-ratio: 1/1)" srcSet="/videos/capa-mobile.jpg" />
+          <img src="/videos/capa-hd.jpg" alt="" fetchpriority="high" decoding="async" />
+        </picture>
         <motion.div className="sv-shade" style={{ opacity: escurece }} aria-hidden="true" />
         <div className="sv-gradient" aria-hidden="true" />
 
