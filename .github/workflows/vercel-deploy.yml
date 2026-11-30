@@ -1,0 +1,29 @@
+# Publica na Vercel a cada envio para a branch main.
+# A integração direta da Vercel bloqueia commits de autores que não são donos da conta
+# (plano Hobby + repositório privado). O Deploy Hook não tem essa restrição.
+# Configuração: crie o hook em Vercel → Settings → Git → Deploy Hooks (branch main)
+# e salve a URL no GitHub em Settings → Secrets and variables → Actions como VERCEL_DEPLOY_HOOK.
+name: Deploy na Vercel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispara o Deploy Hook da Vercel
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::error::Secret VERCEL_DEPLOY_HOOK não configurado."
+            exit 1
+          fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "Deploy solicitado na Vercel."
