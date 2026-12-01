@@ -5,8 +5,8 @@ import { LOJA, linkWhatsApp } from '../data/loja.js'
 import { EASE_OUT } from './Reveal.jsx'
 import { useScrollVideo } from './useScrollVideo.js'
 
-// Vídeo HD para telas deitadas; no celular, sequência de imagens verticais (76 quadros)
-const VIDEO = { hd: '/videos/moto-loja-hd.mp4', quadros: { pasta: '/videos/quadros-loja', total: 76 } }
+// Vídeo HD para telas deitadas; no celular, sequência de imagens verticais (79 quadros)
+const VIDEO = { hd: '/videos/moto-1201-hd.mp4', quadros: { pasta: '/videos/quadros-1201', total: 79 } }
 
 const lineVariants = {
   hidden: { y: '110%' },
@@ -65,8 +65,8 @@ export default function Hero() {
         <canvas ref={canvasRef} className="sv-canvas" aria-hidden="true" />
         {/* Capa: aparece na hora e fica no lugar se o vídeo não carregar */}
         <picture className={`sv-capa ${pronto ? 'is-oculta' : ''}`} aria-hidden="true">
-          <source media="(max-aspect-ratio: 1/1)" srcSet="/videos/capa-loja-mobile.jpg" />
-          <img src="/videos/capa-loja-hd.jpg" alt="" fetchpriority="high" decoding="async" />
+          <source media="(max-aspect-ratio: 1/1)" srcSet="/videos/capa-1201-mobile.jpg" />
+          <img src="/videos/capa-1201-hd.jpg" alt="" fetchpriority="high" decoding="async" />
         </picture>
         <motion.div className="sv-shade" style={{ opacity: escurece }} aria-hidden="true" />
         <div className="sv-gradient" aria-hidden="true" />
