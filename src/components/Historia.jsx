@@ -132,13 +132,17 @@ export default function Historia() {
         <AntesDepois
           antes={{
             src: '/historia/loja-antes.jpg',
+            w: 1500,
+            h: 2000,
             alt: 'A primeira loja da Rota 406: fachada pequena, bandeira da loja e motos com balões expostas sob uma tenda na frente',
             legenda: 'A primeira loja, com as motos expostas na frente',
           }}
           depois={{
-            src: '/historia/loja-agora.jpg',
-            alt: 'A loja atual da Rota 406 à noite: letreiro iluminado, os dois sócios na porta e o showroom com motos ao fundo',
-            legenda: 'A loja atual, com os sócios na porta',
+            src: '/historia/loja-agora.webp',
+            w: 1572,
+            h: 1001,
+            alt: 'A loja atual da Rota 406: fachada preta com letreiros "Revenda de motos multimarcas" e "Quer vender sua moto?", motos expostas nos decks de madeira e o showroom ao fundo',
+            legenda: 'A loja atual, com fachada nova e dois showrooms',
           }}
         />
       </div>

@@ -22,7 +22,7 @@ export default function AntesDepois({ antes, depois }) {
           transition={{ duration: 0.7, ease: EASE_OUT, delay: i * 0.15 }}
         >
           <span className="ad-tag">{f.tag}</span>
-          <img src={f.src} alt={f.alt} width="1500" height="2000" loading="lazy" decoding="async" />
+          <img src={f.src} alt={f.alt} width={f.w} height={f.h} loading="lazy" decoding="async" />
         </motion.figure>
       ))}
       <span className="ad-seta" aria-hidden="true"><ArrowRight size={26} weight="bold" /></span>
