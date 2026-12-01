@@ -1,28 +1,32 @@
 import { forwardRef, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import {
-  ArrowRight, Calendar, CheckCircle, Gauge, MagnifyingGlass, Motorcycle, Tag, WhatsappLogo, X,
+  ArrowRight, Calendar, CheckCircle, Gauge, Lightning, MagnifyingGlass, Motorcycle, Tag, WhatsappLogo, X,
 } from '@phosphor-icons/react'
-import { CATEGORIAS, ESTOQUE, formatarPreco } from '../data/estoque.js'
+import { CATEGORIAS, CONDICOES, ESTOQUE, formatarPreco } from '../data/estoque.js'
 import { linkInstagram, linkWhatsApp } from '../data/loja.js'
 import MotoArte from './MotoArte.jsx'
+import Galeria from './Galeria.jsx'
 import MultiColor from './MultiColor.jsx'
 import Reveal, { EASE_OUT } from './Reveal.jsx'
 
 const normalizar = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-function Media({ moto }) {
-  return moto.foto ? (
-    <img src={moto.foto} alt={`${moto.marca} ${moto.modelo}`} loading="lazy" decoding="async" width="800" height="600" />
+function Media({ moto, ...galeria }) {
+  return moto.fotos?.length ? (
+    <Galeria fotos={moto.fotos} alt={`${moto.marca} ${moto.modelo}${moto.ano ? ` ${moto.ano}` : ''}`} {...galeria} />
   ) : (
     <MotoArte moto={moto} />
   )
 }
 
+const nomeCondicao = (c) => CONDICOES.find((x) => x.id === c)?.nome.replace(/s$/, '') ?? ''
+
 const msgInteresse = (m) =>
   `Olá! Vi no site e tenho interesse na ${m.marca} ${m.modelo}${m.ano ? ` ${m.ano}` : ''}. Ainda está disponível?`
 
 const MotoCard = forwardRef(function MotoCard({ moto, onOpen }, ref) {
+  const [foto, setFoto] = useState(0)
   return (
     <motion.article
       ref={ref}
@@ -39,13 +43,15 @@ const MotoCard = forwardRef(function MotoCard({ moto, onOpen }, ref) {
           <span className="card-badge"><Tag size={14} weight="fill" aria-hidden="true" /> {moto.destaque}</span>
         )}
         <span className="card-brand">{moto.marca}</span>
-        <Media moto={moto} />
+        <Media moto={moto} onTrocar={setFoto} />
       </motion.div>
       <div className="card-body">
+        {moto.condicao && <span className={`card-cond cond-${moto.condicao}`}>{nomeCondicao(moto.condicao)}</span>}
         <h3 className="card-title">{moto.modelo}</h3>
         <div className="card-meta">
-          <span><Calendar size={16} weight="bold" aria-hidden="true" /> {moto.ano ?? 'Ano: consulte'}</span>
-          <span><Gauge size={16} weight="bold" aria-hidden="true" /> {moto.km != null ? `${moto.km.toLocaleString('pt-BR')} km` : 'KM: consulte'}</span>
+          {moto.potencia && <span><Lightning size={16} weight="fill" aria-hidden="true" /> {moto.potencia}</span>}
+          {(!moto.potencia || moto.ano) && <span><Calendar size={16} weight="bold" aria-hidden="true" /> {moto.ano ?? 'Ano: consulte'}</span>}
+          {moto.km != null && <span><Gauge size={16} weight="bold" aria-hidden="true" /> {moto.km.toLocaleString('pt-BR')} km</span>}
         </div>
         <div className="card-price">
           <span className="price tabular">{formatarPreco(moto.preco)}</span>
@@ -54,7 +60,7 @@ const MotoCard = forwardRef(function MotoCard({ moto, onOpen }, ref) {
           )}
         </div>
         <div className="card-actions">
-          <button className="btn btn-primary" onClick={() => onOpen(moto)} aria-haspopup="dialog">
+          <button className="btn btn-primary" onClick={() => onOpen(moto, foto)} aria-haspopup="dialog">
             Ver detalhes <ArrowRight size={16} weight="bold" aria-hidden="true" />
           </button>
           <a
@@ -72,7 +78,7 @@ const MotoCard = forwardRef(function MotoCard({ moto, onOpen }, ref) {
   )
 })
 
-function MotoModal({ moto, onClose }) {
+function MotoModal({ moto, foto = 0, onClose }) {
   const dialogRef = useRef(null)
   const closeRef = useRef(null)
 
@@ -126,7 +132,7 @@ function MotoModal({ moto, onClose }) {
           {moto.destaque && (
             <span className="card-badge"><Tag size={14} weight="fill" aria-hidden="true" /> {moto.destaque}</span>
           )}
-          <Media moto={moto} />
+          <Media moto={moto} inicio={foto} grande />
         </motion.div>
         <div className="modal-body">
           <span className="eyebrow">{moto.marca}</span>
@@ -140,16 +146,24 @@ function MotoModal({ moto, onClose }) {
             )}
           </div>
           <dl className="spec-list">
-            <div className="spec"><dt>Ano</dt><dd>{moto.ano ?? 'Consulte'}</dd></div>
-            <div className="spec"><dt>Quilometragem</dt><dd>{moto.km != null ? `${moto.km.toLocaleString('pt-BR')} km` : 'Consulte'}</dd></div>
+            {moto.potencia && <div className="spec"><dt>Potência</dt><dd>{moto.potencia}</dd></div>}
+            {(!moto.potencia || moto.ano) && <div className="spec"><dt>Ano</dt><dd>{moto.ano ?? 'Consulte'}</dd></div>}
+            {moto.km != null && <div className="spec"><dt>Quilometragem</dt><dd>{moto.km.toLocaleString('pt-BR')} km</dd></div>}
+            {moto.condicao && <div className="spec"><dt>Condição</dt><dd>{nomeCondicao(moto.condicao)}</dd></div>}
             <div className="spec"><dt>Categoria</dt><dd>{CATEGORIAS.find((c) => c.id === moto.categoria)?.nome}</dd></div>
-            <div className="spec"><dt>Marca</dt><dd>{moto.marca}</dd></div>
+            {!moto.potencia && <div className="spec"><dt>Marca</dt><dd>{moto.marca}</dd></div>}
           </dl>
-          <ul className="check-list">
-            {['Documentação verificada', 'Aceitamos sua moto na troca', 'Financiamento facilitado'].map((t) => (
-              <li key={t}><CheckCircle size={20} weight="fill" color="#00873f" aria-hidden="true" /> {t}</li>
-            ))}
-          </ul>
+          {moto.condicao === 'repasse' ? (
+            <p className="repasse-aviso">
+              <b>Moto de repasse:</b> preço especial, vendida no estado em que se encontra. Chame no WhatsApp para saber todos os detalhes.
+            </p>
+          ) : (
+            <ul className="check-list">
+              {['Documentação verificada', 'Aceitamos sua moto na troca', 'Financiamento facilitado'].map((t) => (
+                <li key={t}><CheckCircle size={20} weight="fill" color="#00873f" aria-hidden="true" /> {t}</li>
+              ))}
+            </ul>
+          )}
           <a
             className="btn btn-whats btn-lg"
             href={linkWhatsApp(msgInteresse(moto))}
@@ -167,25 +181,38 @@ function MotoModal({ moto, onClose }) {
 
 export default function Estoque() {
   const [categoria, setCategoria] = useState('todas')
+  const [condicao, setCondicao] = useState('todas')
   const [busca, setBusca] = useState('')
   const [ordem, setOrdem] = useState('destaque')
   const [aberta, setAberta] = useState(null)
   const buscaAdiada = useDeferredValue(busca)
   const fechar = useCallback(() => setAberta(null), [])
+  const abrir = useCallback((moto, foto = 0) => setAberta({ moto, foto }), [])
+
+  // Abas de condição: "0km" só aparece quando houver moto 0km cadastrada
+  const abas = useMemo(
+    () =>
+      CONDICOES.map((c) => ({ ...c, qtd: c.id === 'todas' ? ESTOQUE.length : ESTOQUE.filter((m) => m.condicao === c.id).length }))
+        .filter((c) => c.id === 'todas' || c.qtd > 0),
+    [],
+  )
 
   const lista = useMemo(() => {
     const q = normalizar(buscaAdiada.trim().slice(0, 60))
     let r = ESTOQUE.filter(
       (m) =>
+        (condicao === 'todas' || m.condicao === condicao) &&
         (categoria === 'todas' || m.categoria === categoria) &&
         (!q || normalizar(`${m.marca} ${m.modelo} ${m.ano ?? ''}`).includes(q)),
     )
     const preco = (m) => (typeof m.preco === 'number' ? m.preco : Infinity)
     if (ordem === 'menor') r = [...r].sort((a, b) => preco(a) - preco(b))
     if (ordem === 'maior') r = [...r].sort((a, b) => (b.preco ?? -1) - (a.preco ?? -1))
-    if (ordem === 'destaque') r = [...r].sort((a, b) => Number(!!b.destaque) - Number(!!a.destaque))
+    // Destaques: motos com fotos primeiro (na ordem cadastrada), depois as com selo de destaque
+    const peso = (m) => (m.fotos?.length ? 2 : 0) + (m.destaque ? 1 : 0)
+    if (ordem === 'destaque') r = [...r].sort((a, b) => peso(b) - peso(a))
     return r
-  }, [categoria, buscaAdiada, ordem])
+  }, [condicao, categoria, buscaAdiada, ordem])
 
   return (
     <section id="estoque" className="section estoque" aria-labelledby="estoque-title">
@@ -199,6 +226,25 @@ export default function Estoque() {
             <p className="section-lead">Motos 0km e seminovas revisadas, multimarcas e com preço justo. Achou a sua? Chama no WhatsApp.</p>
           </Reveal>
         </div>
+
+        <LayoutGroup id="abas">
+          <div className="abas" role="tablist" aria-label="Condição da moto">
+            {abas.map((c) => (
+              <button
+                key={c.id}
+                role="tab"
+                className="aba"
+                aria-selected={condicao === c.id}
+                onClick={() => setCondicao(c.id)}
+              >
+                {condicao === c.id && (
+                  <motion.span layoutId="aba-bg" className="aba-bg" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />
+                )}
+                {c.nome} <span className="aba-qtd">{c.qtd}</span>
+              </button>
+            ))}
+          </div>
+        </LayoutGroup>
 
         <div className="toolbar">
           <LayoutGroup id="chips">
@@ -250,7 +296,7 @@ export default function Estoque() {
         <motion.div layout className="grid-motos">
           <AnimatePresence mode="popLayout">
             {lista.map((m) => (
-              <MotoCard key={m.id} moto={m} onOpen={setAberta} />
+              <MotoCard key={m.id} moto={m} onOpen={abrir} />
             ))}
             {lista.length === 0 && (
               <motion.div key="vazio" className="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -278,7 +324,7 @@ export default function Estoque() {
       </div>
 
       <AnimatePresence>
-        {aberta && <MotoModal key={aberta.id} moto={aberta} onClose={fechar} />}
+        {aberta && <MotoModal key={aberta.moto.id} moto={aberta.moto} foto={aberta.foto} onClose={fechar} />}
       </AnimatePresence>
     </section>
   )
