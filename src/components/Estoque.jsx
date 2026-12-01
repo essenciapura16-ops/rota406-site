@@ -3,7 +3,8 @@ import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import {
   ArrowRight, Calendar, CheckCircle, Gauge, Lightning, MagnifyingGlass, Motorcycle, Tag, WhatsappLogo, X,
 } from '@phosphor-icons/react'
-import { CATEGORIAS, CONDICOES, ESTOQUE, formatarPreco } from '../data/estoque.js'
+import { CATEGORIAS, CONDICOES, formatarPreco } from '../data/estoque.js'
+import { useEstoque } from '../lib/useEstoque.js'
 import { linkInstagram, linkWhatsApp } from '../data/loja.js'
 import MotoArte from './MotoArte.jsx'
 import Galeria from './Galeria.jsx'
@@ -188,13 +189,14 @@ export default function Estoque() {
   const buscaAdiada = useDeferredValue(busca)
   const fechar = useCallback(() => setAberta(null), [])
   const abrir = useCallback((moto, foto = 0) => setAberta({ moto, foto }), [])
+  const { motos: ESTOQUE, carregando, erro } = useEstoque()
 
   // Abas de condição: "0km" só aparece quando houver moto 0km cadastrada
   const abas = useMemo(
     () =>
       CONDICOES.map((c) => ({ ...c, qtd: c.id === 'todas' ? ESTOQUE.length : ESTOQUE.filter((m) => m.condicao === c.id).length }))
         .filter((c) => c.id === 'todas' || c.qtd > 0),
-    [],
+    [ESTOQUE],
   )
 
   const lista = useMemo(() => {
@@ -208,11 +210,11 @@ export default function Estoque() {
     const preco = (m) => (typeof m.preco === 'number' ? m.preco : Infinity)
     if (ordem === 'menor') r = [...r].sort((a, b) => preco(a) - preco(b))
     if (ordem === 'maior') r = [...r].sort((a, b) => (b.preco ?? -1) - (a.preco ?? -1))
-    // Destaques: motos com fotos primeiro (na ordem cadastrada), depois as com selo de destaque
+    // Destaques: motos com fotos primeiro (na ordem do painel), depois as com selo de destaque
     const peso = (m) => (m.fotos?.length ? 2 : 0) + (m.destaque ? 1 : 0)
     if (ordem === 'destaque') r = [...r].sort((a, b) => peso(b) - peso(a))
     return r
-  }, [condicao, categoria, buscaAdiada, ordem])
+  }, [ESTOQUE, condicao, categoria, buscaAdiada, ordem])
 
   return (
     <section id="estoque" className="section estoque" aria-labelledby="estoque-title">
@@ -290,19 +292,25 @@ export default function Estoque() {
         </div>
 
         <p className="result-count" aria-live="polite">
-          {lista.length} {lista.length === 1 ? 'moto encontrada' : 'motos encontradas'}
+          {carregando ? 'Carregando estoque…' : `${lista.length} ${lista.length === 1 ? 'moto encontrada' : 'motos encontradas'}`}
         </p>
 
         <motion.div layout className="grid-motos">
           <AnimatePresence mode="popLayout">
+            {carregando && Array.from({ length: 6 }, (_, i) => (
+              <div key={`esqueleto-${i}`} className="card card-esqueleto" aria-hidden="true">
+                <div className="card-media" />
+                <div className="card-body"><span /><span /><span /></div>
+              </div>
+            ))}
             {lista.map((m) => (
               <MotoCard key={m.id} moto={m} onOpen={abrir} />
             ))}
-            {lista.length === 0 && (
+            {!carregando && lista.length === 0 && (
               <motion.div key="vazio" className="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 <Motorcycle size={48} weight="duotone" aria-hidden="true" />
-                <h3>Nenhuma moto encontrada</h3>
-                <p>Não achou o modelo? A gente busca para você.</p>
+                <h3>{erro ? 'Não foi possível carregar o estoque' : 'Nenhuma moto encontrada'}</h3>
+                <p>{erro ? 'Tente recarregar a página ou fale com a gente no WhatsApp.' : 'Não achou o modelo? A gente busca para você.'}</p>
                 <a
                   className="btn btn-primary"
                   style={{ marginTop: 16 }}

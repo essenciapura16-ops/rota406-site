@@ -804,6 +804,14 @@ fieldset { border: 0; padding: 0; margin: 0; }
   .header.is-scrolled, .btn-ghost-light { backdrop-filter: none; }
 }
 
+/* Cards de carregamento */
+.card-esqueleto .card-media { background: linear-gradient(100deg, #eee 30%, #f7f7f7 50%, #eee 70%) 0 0 / 200% 100%; animation: brilho 1.2s linear infinite; }
+.card-esqueleto .card-body span { display: block; height: 18px; border-radius: 6px; background: #eee; }
+.card-esqueleto .card-body span:nth-child(2) { width: 70%; height: 28px; }
+.card-esqueleto .card-body span:nth-child(3) { width: 45%; }
+@keyframes brilho { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .card-esqueleto .card-media { animation: none; } }
+
 /* ============ GALERIA DE FOTOS (card e detalhes) ============ */
 .galeria { position: absolute; inset: 0; overflow: hidden; background: var(--ink); touch-action: pan-y; outline: none; }
 .galeria-foto {

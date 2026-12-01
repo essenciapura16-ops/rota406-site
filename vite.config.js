@@ -5,10 +5,10 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https:",
+  "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   'frame-src https://www.google.com https://maps.google.com',
-  "connect-src 'self'",
+  "connect-src 'self' https://lcobwrefrmtvowqmqoea.supabase.co",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self' https://wa.me https://api.whatsapp.com",
@@ -34,5 +34,9 @@ export default defineConfig({
   plugins: [react(), cspMeta],
   server: { port: 5173, headers: securityHeaders },
   preview: { port: 4173, headers: securityHeaders },
-  build: { sourcemap: false },
+  build: {
+    sourcemap: false,
+    // Duas páginas: o site (index.html) e o painel do lojista (admin.html → /admin)
+    rollupOptions: { input: { site: 'index.html', admin: 'admin.html' } },
+  },
 })
